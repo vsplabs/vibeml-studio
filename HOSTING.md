@@ -13,10 +13,10 @@ The hosted backend (`python3 -m vibeml_hosted`) does **not** need to run
 
 ## Live URLs
 
-- Repo: https://github.com/vishnusureshperumbavoor/vibeml-studio
+- Repo: https://github.com/vsplabs/vibeml-studio
   (distinct from `Vibe-ML-Studio`, the full local IDE repo — GitHub treats
   the names as different; both coexist)
-- Site: https://vishnusureshperumbavoor.github.io/vibeml-studio/
+- Site: https://vsplabs.github.io/vibeml-studio/
 
 The `gh-pages` branch is generated from `vibeml_hosted/static/` with
 `/static/` asset paths rewritten to relative paths. To redeploy:
