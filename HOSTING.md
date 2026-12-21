@@ -50,6 +50,15 @@ git checkout master
    (`intakeUrl`), redeploy Pages (above). Uploads on the static site then
    land in R2 and ping you on Telegram — backend still asleep.
 
+Spam economics are bounded by design: the Worker accepts only
+`.jsonl/.ndjson/.json/.csv/.tsv` ≤10 MB at 5 uploads/minute/IP, and the
+bucket has a lifecycle rule (`expire-intake-7d`, applied via API) deleting
+`intake/` objects after 7 days — sustained spam therefore can't accumulate
+past ~7 days of inflow against the 10 GB free tier, and spam can never
+trigger GPU spend (training only starts when you wake the backend).
+Optional next layer: Cloudflare Turnstile on the upload button when the
+site is promoted publicly.
+
 ## Wake the backend when notified
 
 ```bash
