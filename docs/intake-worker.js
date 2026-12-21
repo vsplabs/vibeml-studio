@@ -21,6 +21,14 @@ export default {
     if (!file || typeof file.arrayBuffer !== "function") {
       return json({ error: "missing file field" }, 400);
     }
+    if (!/\.(jsonl|ndjson|json|csv|tsv)$/i.test(file.name || "")) {
+      return json({ error: "only .jsonl, .json, .csv or .tsv datasets are accepted" }, 400);
+    }
+    if (env.INTAKE_RL) {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.INTAKE_RL.limit({ key: ip });
+      if (!success) return json({ error: "rate limit exceeded; try again in a minute" }, 429);
+    }
     if (file.size > MAX_BYTES) {
       return json({ error: "file exceeds 10 MB intake cap" }, 413);
     }
