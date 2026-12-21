@@ -2,7 +2,9 @@
 // POST multipart {file, goal, text_col, label_col} -> R2 + Telegram ping.
 // Bindings/secrets: env.INTAKE_BUCKET (R2), env.TELEGRAM_BOT_TOKEN, env.TELEGRAM_CHAT_ID.
 
-const MAX_BYTES = 50 * 1024 * 1024;
+// 10 MB keeps multipart parsing comfortably inside the Workers Free
+// 10 ms CPU allowance; raise only on the paid plan.
+const MAX_BYTES = 10 * 1024 * 1024;
 
 export default {
   async fetch(request, env) {
@@ -20,7 +22,7 @@ export default {
       return json({ error: "missing file field" }, 400);
     }
     if (file.size > MAX_BYTES) {
-      return json({ error: "file exceeds 50 MB intake cap" }, 413);
+      return json({ error: "file exceeds 10 MB intake cap" }, 413);
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const key = `intake/${stamp}-${file.name.replace(/[^A-Za-z0-9._-]/g, "_")}`;
