@@ -5,5 +5,5 @@
 // or set apiBase to a running backend's origin for full API mode.
 window.VIBEML_CONFIG = {
   apiBase: "",
-  intakeUrl: "",
+  intakeUrl: "https://vibeml-intake.vibeml-hosted.workers.dev/",
 };

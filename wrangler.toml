@@ -1,0 +1,7 @@
+name = "vibeml-intake"
+main = "docs/intake-worker.js"
+compatibility_date = "2026-12-21"
+
+[[r2_buckets]]
+binding = "INTAKE_BUCKET"
+bucket_name = "vibeml-intake"
