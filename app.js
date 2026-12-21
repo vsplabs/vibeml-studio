@@ -31,6 +31,12 @@ async function refreshMe() {
 
 $("publish").addEventListener("change", () => { $("hf-fields").hidden = $("publish").value !== "user"; });
 
+$("agent-apply").addEventListener("click", () => {
+  const epochs = Number($("agent-apply").dataset.epochs);
+  if (epochs) $("epochs").value = epochs;
+  $("plan-out").textContent = `Agent params applied: epochs=${epochs}. Estimate cost, then Start training.`;
+});
+
 $("upload").addEventListener("click", async () => {
   showError("");
   const file = $("file").files[0];
@@ -42,8 +48,6 @@ $("upload").addEventListener("click", async () => {
     const form = new FormData();
     form.append("file", file);
     form.append("goal", $("goal").value);
-    form.append("text_col", $("text-col").value.trim());
-    form.append("label_col", $("label-col").value.trim());
     try {
       const res = await fetch(intakeUrl, { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
@@ -56,13 +60,18 @@ $("upload").addEventListener("click", async () => {
   const payload = {
     filename: file.name, content_text: text, goal: $("goal").value,
     base_model: $("base-model").value, epochs: Number($("epochs").value), gpu: $("gpu").value,
-    text_col: $("text-col").value.trim() || undefined,
-    label_col: $("label-col").value.trim() || undefined,
   };
   try {
     const data = await api("/api/datasets", { method: "POST", body: JSON.stringify(payload) });
     datasetId = data.dataset_id;
     $("dataset-out").textContent = JSON.stringify(data, null, 2);
+    if (data.llm_suggestion) {
+      $("agent-suggestion-text").textContent = data.llm_suggestion;
+      $("agent-suggestion").hidden = false;
+      const match = data.llm_suggestion.match(/(\d+)\s*epochs/i);
+      $("agent-apply").hidden = !match;
+      if (match) $("agent-apply").dataset.epochs = match[1];
+    }
     const stepPlan = $("step-plan");
     stepPlan.hidden = false;
     stepPlan.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -74,7 +83,7 @@ $("plan-btn").addEventListener("click", async () => {
   if (!datasetId) return showError(new Error("upload a dataset first"));
   try {
     const data = await api(`/api/datasets/${datasetId}/plan`, {
-      method: "POST", body: JSON.stringify({ model_name: $("model-name").value, base_model: $("base-model").value, epochs: Number($("epochs").value), gpu: $("gpu").value }),
+      method: "POST", body: JSON.stringify({ model_name: $("model-name").value, base_model: $("base-model").value, epochs: Number($("epochs").value), lr: Number($("lr").value), gpu: $("gpu").value }),
     });
     $("plan-out").textContent = JSON.stringify(data.plan, null, 2);
   } catch (err) { showError(err); }
@@ -85,7 +94,7 @@ $("confirm-btn").addEventListener("click", async () => {
   const publish = $("publish").value;
   const payload = {
     dataset_id: datasetId, model_name: $("model-name").value, base_model: $("base-model").value,
-    epochs: Number($("epochs").value), gpu: $("gpu").value, publish_hf: publish,
+    epochs: Number($("epochs").value), lr: Number($("lr").value), gpu: $("gpu").value, publish_hf: publish,
     hf_token: publish === "user" ? $("hf-token").value : undefined,
     hf_repo: publish === "user" ? $("hf-repo").value : undefined,
   };
@@ -97,18 +106,53 @@ $("confirm-btn").addEventListener("click", async () => {
   } catch (err) { showError(err); }
 });
 
+const jobsById = {};
+function agentAdvice(job) {
+  const m = job.metrics;
+  if (!m || m.eval_loss_improvement == null) return null;
+  const imp = Number(m.eval_loss_improvement);
+  const epochs = job.epochs || 3;
+  const lr = job.lr || 0.0002;
+  if (imp <= 0) return {
+    text: `Agent: this run did not beat the baseline (improvement ${imp.toFixed(4)}). Retry with half the learning rate and one fewer epoch.`,
+    epochs: Math.max(1, epochs - 1), lr: lr / 2,
+  };
+  if (imp >= 0.05) return {
+    text: `Agent: strong gain (${imp.toFixed(4)}). Ship this model — or add one epoch to squeeze more.`,
+    epochs: Math.min(10, epochs + 1), lr,
+  };
+  return {
+    text: `Agent: small gain (${imp.toFixed(4)}). One extra epoch at the same learning rate may help.`,
+    epochs: Math.min(10, epochs + 1), lr,
+  };
+}
+window.applyAdvice = (jobId) => {
+  const advice = agentAdvice(jobsById[jobId]);
+  if (!advice) return;
+  $("epochs").value = advice.epochs;
+  $("lr").value = advice.lr;
+  $("plan-out").textContent = `Agent params applied: epochs=${advice.epochs}, lr=${advice.lr}. Estimate cost, then Start training.`;
+  const stepPlan = $("step-plan");
+  stepPlan.hidden = false;
+  stepPlan.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 async function loadJobs() {
   if (!loggedIn) return;
   const { jobs } = await api("/api/jobs");
-  $("jobs").innerHTML = jobs.map((j) => `
+  jobs.forEach((j) => { jobsById[j.id] = j; });
+  $("jobs").innerHTML = jobs.map((j) => {
+    const advice = agentAdvice(j);
+    return `
     <div class="job"><b>${j.model_name}</b> <span class="badge">${j.status}</span>
       GPU ${j.gpu} · est ${j.estimated_minutes} min / ${j.estimated_cost_cents}c
       ${j.total_cost_cents != null ? `· charged ${j.total_cost_cents}c (${j.actual_gpu_minutes} GPU min)` : ""}
       <div class="muted">markers: start=${j.markers.train_start} epochs=${j.markers.epochs.length} eval=${j.markers.eval_gate || "-"} success=${j.markers.success}</div>
       ${j.metrics ? `<pre class="out">${JSON.stringify(j.metrics, null, 2)}</pre>` : ""}
+      ${advice ? `<div class="muted">${advice.text} <button class="btn btn-secondary btn-sm" onclick="applyAdvice('${j.id}')">Apply &amp; retrain</button></div>` : ""}
       ${j.status === "succeeded" ? `<button onclick="downloadAll('${j.id}')">Download artifacts</button>` : ""}
       ${j.error ? `<div class="err">${j.error}</div>` : ""}
-    </div>`).join("") || '<p class="muted">No jobs yet.</p>';
+    </div>`;
+  }).join("") || '<p class="muted">No jobs yet.</p>';
   clearTimeout(pollTimer);
   if (jobs.some((j) => ["queued", "running"].includes(j.status))) pollTimer = setTimeout(loadJobs, 3000);
 }
