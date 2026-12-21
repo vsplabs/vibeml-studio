@@ -82,10 +82,11 @@
       <div id="app">
         <section class="card">
           <h3><span class="step">1</span> Dataset</h3>
-          <label>Dataset (.jsonl / .json / .csv / .tsv) <input id="file" type="file" accept=".jsonl,.ndjson,.json,.csv,.tsv"></label>
+          <p class="muted small">Upload your file — we audit it and split train/eval leak-free. Column names are auto-detected for JSON/CSV.</p>
+          <label>Dataset file (.jsonl, .json, .csv, .tsv) <input id="file" type="file" accept=".jsonl,.ndjson,.json,.csv,.tsv"></label>
           <div class="row">
-            <label>Text column (JSON/CSV only) <input id="text-col" placeholder="auto: text/input/…"></label>
-            <label>Label column (JSON/CSV only) <input id="label-col" placeholder="auto: label/target/…"></label>
+            <label>Text column name (JSON/CSV only) <input id="text-col" placeholder="Leave blank to auto-detect (text, input…)"></label>
+            <label>Label column name (JSON/CSV only) <input id="label-col" placeholder="Leave blank to auto-detect (label, target…)"></label>
           </div>
           <label>Goal (optional agent guidance) <textarea id="goal" rows="2" placeholder="Teach the model to answer like a support agent…"></textarea></label>
           <div class="row">
@@ -93,12 +94,13 @@
             <label>Epochs <input id="epochs" type="number" value="3" min="1" max="10"></label>
             <label>GPU <select id="gpu"><option>auto</option><option>A30</option><option>L4</option><option>A100</option></select></label>
           </div>
-          <button id="upload" class="btn btn-secondary" type="button">Upload, audit &amp; split</button>
+          <button id="upload" class="btn btn-secondary" type="button">Upload &amp; analyze dataset</button>
           <pre id="dataset-out" class="out"></pre>
         </section>
 
-        <section class="card">
-          <h3><span class="step">2</span> Plan &amp; confirm</h3>
+        <section class="card" id="step-plan" hidden>
+          <h3><span class="step">2</span> Review plan &amp; start</h3>
+          <p class="muted small">Estimate first — nothing is charged or provisioned until you start training.</p>
           <div class="row">
             <label>Model name <input id="model-name" value="my-model"></label>
             <label>Publish
@@ -116,7 +118,7 @@
             <label>HF repo <input id="hf-repo" placeholder="yourname/your-model"></label>
           </div>
           <button id="plan-btn" class="btn btn-secondary" type="button">Estimate cost</button>
-          <button id="confirm-btn" class="btn btn-primary" type="button">Confirm &amp; queue job</button>
+          <button id="confirm-btn" class="btn btn-primary" type="button">Start training</button>
           <pre id="plan-out" class="out"></pre>
         </section>
 

@@ -63,6 +63,9 @@ $("upload").addEventListener("click", async () => {
     const data = await api("/api/datasets", { method: "POST", body: JSON.stringify(payload) });
     datasetId = data.dataset_id;
     $("dataset-out").textContent = JSON.stringify(data, null, 2);
+    const stepPlan = $("step-plan");
+    stepPlan.hidden = false;
+    stepPlan.scrollIntoView({ behavior: "smooth", block: "start" });
     showBalance(data.balance_cents); loadLedger();
   } catch (err) { showError(err); }
 });
