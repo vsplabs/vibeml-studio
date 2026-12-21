@@ -2,8 +2,9 @@
 const $ = (id) => document.getElementById(id);
 let datasetId = null, pollTimer = null, loggedIn = false;
 
+const API_BASE = (window.VIBEML_CONFIG && window.VIBEML_CONFIG.apiBase) || "";
 async function api(path, options = {}) {
-  const res = await fetch(path, { credentials: "include", headers: { "Content-Type": "application/json" }, ...options });
+  const res = await fetch(API_BASE + path, { credentials: "include", headers: { "Content-Type": "application/json" }, ...options });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
@@ -34,6 +35,23 @@ $("upload").addEventListener("click", async () => {
   showError("");
   const file = $("file").files[0];
   if (!file) return showError(new Error("choose a dataset file (.jsonl / .json / .csv / .tsv) first"));
+  const intakeUrl = window.VIBEML_CONFIG && window.VIBEML_CONFIG.intakeUrl;
+  if (intakeUrl) {
+    // Intake-only mode (e.g. GitHub Pages with the backend asleep): hand the
+    // file to the intake Worker, which stores it and notifies the operator.
+    const form = new FormData();
+    form.append("file", file);
+    form.append("goal", $("goal").value);
+    form.append("text_col", $("text-col").value.trim());
+    form.append("label_col", $("label-col").value.trim());
+    try {
+      const res = await fetch(intakeUrl, { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "intake upload failed");
+      $("dataset-out").textContent = JSON.stringify(data, null, 2);
+    } catch (err) { showError(err); }
+    return;
+  }
   const text = await file.text();
   const payload = {
     filename: file.name, content_text: text, goal: $("goal").value,
