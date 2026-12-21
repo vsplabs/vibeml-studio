@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vibeml-hosted"
+version = "0.1.0"
+description = "VibeML Studio MVP: subscription web app over the vsptrainagents engine."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+real = ["jarvislabs>=0.2.19", "requests>=2.28.0", "websocket-client>=1.0.0"]
+
+[project.scripts]
+vibeml-hosted = "vibeml_hosted.app:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vibeml_hosted*"]

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="VibeML Studio — upload a ChatML, JSON or CSV dataset, get an automatic audit and costed GPU plan, and receive an eval-gated fine-tuned model with GGUF export.">
+<title>VibeML Studio — Fine-tune models without managing GPUs</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">V</span>VibeML <span class="brand-sub">Studio</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#product">Product</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <span id="balance" class="pill pill-balance" hidden></span>
+      <span class="pill pill-beta">Beta · Free</span>
+      <a class="btn btn-primary btn-sm" href="#workspace">Start training</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container">
+      <p class="eyebrow">Fine-tuning for chat models</p>
+      <h1>Train your model.<br>We handle the GPU.</h1>
+      <p class="hero-lede">
+        Upload a ChatML, JSON, CSV or TSV dataset and VibeML audits it, builds a leakage-safe train/eval split,
+        prices the run upfront, trains a LoRA adapter on a pooled GPU, and delivers the merged
+        model with GGUF export — gated on held-out eval improvement.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary btn-lg" href="#workspace">Start training — free in beta</a>
+        <a class="btn btn-secondary btn-lg" href="#how">How it works</a>
+      </div>
+      <ul class="hero-points">
+        <li>No account needed</li>
+        <li>$5 starter credits included</li>
+        <li>Eval-gated quality</li>
+        <li>GPUs auto-pause after every job</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="product" class="section">
+    <div class="container">
+      <h2>Built for reliable fine-tuning</h2>
+      <p class="section-lede">The expensive mistakes in fine-tuning happen before training starts. VibeML checks for them automatically.</p>
+      <div class="grid grid-4">
+        <article class="feature-card">
+          <h3>Automatic dataset audit</h3>
+          <p>Cleaning, duplicate detection, and a group-safe train/eval split, so the same prompt never appears on both sides of the split.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Transparent cost plan</h3>
+          <p>Every run is priced before a GPU is provisioned — GPU type, estimated minutes, and credit cost up front. No surprise bills.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Eval gate</h3>
+          <p>The tuned model must beat the untuned baseline on held-out loss before it is merged and delivered. Metrics ship with every job.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Private by design</h3>
+          <p>Provider keys stay server-side, datasets are deleted after the job by default, and Hugging Face tokens are only asked for at publish time.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="workspace" class="section section-alt">
+    <div class="container">
+      <h2>Workspace</h2>
+      <p class="section-lede">Beta access is instant: a free guest workspace is created for this browser automatically — no sign-up form.</p>
+
+      <div id="app">
+        <section class="card">
+          <h3><span class="step">1</span> Dataset</h3>
+          <label>Dataset (.jsonl / .json / .csv / .tsv) <input id="file" type="file" accept=".jsonl,.ndjson,.json,.csv,.tsv"></label>
+          <div class="row">
+            <label>Text column (JSON/CSV only) <input id="text-col" placeholder="auto: text/input/…"></label>
+            <label>Label column (JSON/CSV only) <input id="label-col" placeholder="auto: label/target/…"></label>
+          </div>
+          <label>Goal (optional agent guidance) <textarea id="goal" rows="2" placeholder="Teach the model to answer like a support agent…"></textarea></label>
+          <div class="row">
+            <label>Base model <input id="base-model" value="Qwen/Qwen2.5-0.5B-Instruct"></label>
+            <label>Epochs <input id="epochs" type="number" value="3" min="1" max="10"></label>
+            <label>GPU <select id="gpu"><option>auto</option><option>A30</option><option>L4</option><option>A100</option></select></label>
+          </div>
+          <button id="upload" class="btn btn-secondary" type="button">Upload, audit &amp; split</button>
+          <pre id="dataset-out" class="out"></pre>
+        </section>
+
+        <section class="card">
+          <h3><span class="step">2</span> Plan &amp; confirm</h3>
+          <div class="row">
+            <label>Model name <input id="model-name" value="my-model"></label>
+            <label>Publish
+              <select id="publish">
+                <option value="none">Download only (default)</option>
+                <option value="org">Org namespace (vibeml-users/…)</option>
+                <option value="user">My Hugging Face token</option>
+              </select>
+            </label>
+          </div>
+          <div id="hf-fields" hidden>
+            <label>HF token (only asked now, at publish — stored encrypted, deleted after publish)
+              <input id="hf-token" type="password" placeholder="hf_… fine-grained, repo-scoped">
+            </label>
+            <label>HF repo <input id="hf-repo" placeholder="yourname/your-model"></label>
+          </div>
+          <button id="plan-btn" class="btn btn-secondary" type="button">Estimate cost</button>
+          <button id="confirm-btn" class="btn btn-primary" type="button">Confirm &amp; queue job</button>
+          <pre id="plan-out" class="out"></pre>
+        </section>
+
+        <section class="card">
+          <h3><span class="step">3</span> Jobs</h3>
+          <div id="jobs"><p class="muted">No jobs yet — upload a dataset above to run your first training.</p></div>
+        </section>
+
+        <section class="card">
+          <h3>Credits</h3>
+          <table id="ledger"><thead><tr><th>Kind</th><th>Amount</th><th>GPU min</th><th>LLM tok</th><th>Note</th></tr></thead><tbody></tbody></table>
+        </section>
+      </div>
+      <p id="error" class="err" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="how" class="section">
+    <div class="container">
+      <h2>How it works</h2>
+      <ol class="grid grid-4 steps">
+        <li><h3>Upload</h3><p>Provide a ChatML JSONL, JSON array, or CSV/TSV with text + label columns — plus optionally a one-line goal for agent guidance. Columns are detected automatically.</p></li>
+        <li><h3>Audit &amp; split</h3><p>VibeML cleans the data and creates a group-safe train/eval split with a full audit report.</p></li>
+        <li><h3>Confirm the plan</h3><p>Review the GPU, estimated minutes, and credit cost. Nothing is provisioned until you confirm.</p></li>
+        <li><h3>Download</h3><p>On success you receive the merged model, GGUF export, and the eval metrics receipt.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="pricing" class="section section-alt">
+    <div class="container">
+      <h2>Pricing</h2>
+      <p class="section-lede">Usage is metered in credits (1 credit = $0.01). During beta, every workspace starts with a free $5 pool.</p>
+      <div class="pricing-card">
+        <p class="pricing-name">Starter — Beta</p>
+        <p class="pricing-price">$5 <span>free credit pool</span></p>
+        <ul>
+          <li>GPU billed by the minute at published list prices (e.g. A30)</li>
+          <li>Agent-guidance tokens billed per 1,000 tokens</li>
+          <li>Pre-job hold with automatic refund of unused estimate</li>
+          <li>Fair-use caps: 50 MB uploads · 120 GPU-min per job · 1 concurrent job</li>
+        </ul>
+        <a class="btn btn-primary" href="#workspace">Start free in beta</a>
+        <p class="muted small">No unlimited-GPU plans: credits and caps keep costs predictable for everyone.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <div class="container narrow">
+      <h2>Frequently asked questions</h2>
+      <details><summary>Do I need an account?</summary><p>No. In beta, opening the workspace creates a free guest workspace for your browser automatically. Your datasets and jobs stay private to that browser.</p></details>
+      <details><summary>What format should my dataset be?</summary><p>Any of: ChatML JSONL (one conversation per line with a <code>messages</code> list), a JSON array of <code>{text, label}</code> rows, or a CSV/TSV with a text column and a label column (names detected automatically, or set them in the workspace).</p></details>
+      <details><summary>How am I charged?</summary><p>GPU minutes and agent-guidance tokens are deducted from your credit pool. You see the estimate before confirming, and a per-job receipt afterwards.</p></details>
+      <details><summary>Can I publish to Hugging Face?</summary><p>Yes, optionally at the publish step: either under the <code>vibeml-users</code> namespace with later transfer, or with your own fine-grained, repo-scoped token (encrypted at rest, deleted after publishing). The default is download only.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span class="brand brand-footer"><span class="brand-mark" aria-hidden="true">V</span>VibeML Studio</span>
+    <nav aria-label="Footer">
+      <a href="#product">Product</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#workspace">Workspace</a>
+    </nav>
+    <span class="muted small">Beta · Training results include a held-out eval receipt with every delivery.</span>
+  </div>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

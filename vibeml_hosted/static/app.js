@@ -1,0 +1,108 @@
+"use strict";
+const $ = (id) => document.getElementById(id);
+let datasetId = null, pollTimer = null, loggedIn = false;
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { credentials: "include", headers: { "Content-Type": "application/json" }, ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+function showError(err) { $("error").textContent = err.message || String(err); }
+function showBalance(cents) {
+  $("balance").hidden = false;
+  $("balance").textContent = `Balance $${(cents / 100).toFixed(2)}`;
+}
+
+async function refreshMe() {
+  // Beta: no login is ever asked. First visit silently creates a free guest
+  // account (session cookie); returning visits reuse it via /api/me.
+  let user;
+  try {
+    ({ user } = await api("/api/me"));
+  } catch {
+    ({ user } = await api("/api/auth/guest", { method: "POST" }));
+  }
+  loggedIn = true;
+  showBalance(user.balance_cents);
+  loadJobs(); loadLedger();
+}
+
+$("publish").addEventListener("change", () => { $("hf-fields").hidden = $("publish").value !== "user"; });
+
+$("upload").addEventListener("click", async () => {
+  showError("");
+  const file = $("file").files[0];
+  if (!file) return showError(new Error("choose a dataset file (.jsonl / .json / .csv / .tsv) first"));
+  const text = await file.text();
+  const payload = {
+    filename: file.name, content_text: text, goal: $("goal").value,
+    base_model: $("base-model").value, epochs: Number($("epochs").value), gpu: $("gpu").value,
+    text_col: $("text-col").value.trim() || undefined,
+    label_col: $("label-col").value.trim() || undefined,
+  };
+  try {
+    const data = await api("/api/datasets", { method: "POST", body: JSON.stringify(payload) });
+    datasetId = data.dataset_id;
+    $("dataset-out").textContent = JSON.stringify(data, null, 2);
+    showBalance(data.balance_cents); loadLedger();
+  } catch (err) { showError(err); }
+});
+
+$("plan-btn").addEventListener("click", async () => {
+  if (!datasetId) return showError(new Error("upload a dataset first"));
+  try {
+    const data = await api(`/api/datasets/${datasetId}/plan`, {
+      method: "POST", body: JSON.stringify({ model_name: $("model-name").value, base_model: $("base-model").value, epochs: Number($("epochs").value), gpu: $("gpu").value }),
+    });
+    $("plan-out").textContent = JSON.stringify(data.plan, null, 2);
+  } catch (err) { showError(err); }
+});
+
+$("confirm-btn").addEventListener("click", async () => {
+  if (!datasetId) return showError(new Error("upload a dataset first"));
+  const publish = $("publish").value;
+  const payload = {
+    dataset_id: datasetId, model_name: $("model-name").value, base_model: $("base-model").value,
+    epochs: Number($("epochs").value), gpu: $("gpu").value, publish_hf: publish,
+    hf_token: publish === "user" ? $("hf-token").value : undefined,
+    hf_repo: publish === "user" ? $("hf-repo").value : undefined,
+  };
+  try {
+    const data = await api("/api/jobs", { method: "POST", body: JSON.stringify(payload) });
+    $("plan-out").textContent = JSON.stringify(data, null, 2);
+    $("hf-token").value = "";
+    loadJobs(); loadLedger(); refreshMe();
+  } catch (err) { showError(err); }
+});
+
+async function loadJobs() {
+  if (!loggedIn) return;
+  const { jobs } = await api("/api/jobs");
+  $("jobs").innerHTML = jobs.map((j) => `
+    <div class="job"><b>${j.model_name}</b> <span class="badge">${j.status}</span>
+      GPU ${j.gpu} · est ${j.estimated_minutes} min / ${j.estimated_cost_cents}c
+      ${j.total_cost_cents != null ? `· charged ${j.total_cost_cents}c (${j.actual_gpu_minutes} GPU min)` : ""}
+      <div class="muted">markers: start=${j.markers.train_start} epochs=${j.markers.epochs.length} eval=${j.markers.eval_gate || "-"} success=${j.markers.success}</div>
+      ${j.metrics ? `<pre class="out">${JSON.stringify(j.metrics, null, 2)}</pre>` : ""}
+      ${j.status === "succeeded" ? `<button onclick="downloadAll('${j.id}')">Download artifacts</button>` : ""}
+      ${j.error ? `<div class="err">${j.error}</div>` : ""}
+    </div>`).join("") || '<p class="muted">No jobs yet.</p>';
+  clearTimeout(pollTimer);
+  if (jobs.some((j) => ["queued", "running"].includes(j.status))) pollTimer = setTimeout(loadJobs, 3000);
+}
+async function downloadAll(jobId) {
+  const { artifacts } = await api(`/api/jobs/${jobId}/artifacts`);
+  for (const name of artifacts) window.open(`/api/jobs/${jobId}/download/${encodeURIComponent(name)}`, "_blank");
+}
+async function loadLedger() {
+  if (!loggedIn) return;
+  const { ledger } = await api("/api/credits");
+  document.querySelector("#ledger tbody").innerHTML = ledger.map((e) =>
+    `<tr><td>${e.kind}</td><td>${e.amount_cents}c</td><td>${e.gpu_minutes ?? ""}</td><td>${e.llm_tokens ?? ""}</td><td>${e.note || ""}</td></tr>`).join("");
+}
+if (location.hash.includes("auth_error=")) {
+  showError(new Error("Google sign-in failed (" + decodeURIComponent(location.hash.split("auth_error=")[1]) + "). Try again or use email."));
+  history.replaceState(null, "", location.pathname);
+}
+refreshMe().catch(showError);
