@@ -56,6 +56,12 @@ class Config:
     google_client_secret: str = ""
     google_redirect_uri: str = ""
     google_provider: str = "auto"  # auto | mock | google
+    # Cloudflare intake (R2 bucket + Worker deploy; server env only, never
+    # serialized to clients). May live in the engine checkout's .env.
+    cloudflare_api_token: str = ""
+    cloudflare_account_id: str = ""
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
     # Metering
     inr_per_usd: float = 83.5
     credit_markup: float = 1.4
@@ -78,6 +84,9 @@ class Config:
             cfg.data_dir = Path(env["VIBEML_DATA_DIR"]).expanduser()
         if env.get("VSP_ENGINE_PATH"):
             cfg.engine_path = Path(env["VSP_ENGINE_PATH"]).expanduser()
+        # Fallback secrets source: the engine checkout's .env (setdefault
+        # semantics in _load_dotenv mean this repo's .env still wins).
+        _load_dotenv(Path(cfg.engine_path) / ".env")
         cfg.secret_key = env.get("VIBEML_SECRET_KEY", cfg.secret_key)
         cfg.jarvislabs_api_token = env.get("JARVIS_LABS_API_TOKEN", "")
         cfg.hf_org_token = env.get("HF_TOKEN", "")
@@ -91,6 +100,10 @@ class Config:
         cfg.google_client_secret = env.get("GOOGLE_CLIENT_SECRET", "")
         cfg.google_redirect_uri = env.get("GOOGLE_REDIRECT_URI", "")
         cfg.google_provider = env.get("GOOGLE_PROVIDER", cfg.google_provider).lower()
+        cfg.cloudflare_api_token = env.get("CLOUDFLARE_API_TOKEN", "")
+        cfg.cloudflare_account_id = env.get("CLOUDFLARE_ACCOUNT_ID", "")
+        cfg.telegram_bot_token = env.get("TELEGRAM_BOT_TOKEN", "")
+        cfg.telegram_chat_id = env.get("TELEGRAM_CHAT_ID", "")
         if env.get("VIBEML_AUTOSTART_WORKER", "").lower() in {"0", "false", "no"}:
             cfg.autostart_worker = False
         cfg.inr_per_usd = float(env.get("INR_PER_USD", cfg.inr_per_usd))
