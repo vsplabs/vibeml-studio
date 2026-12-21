@@ -15,7 +15,13 @@ function showBalance(cents) {
   $("balance").textContent = `Balance $${(cents / 100).toFixed(2)}`;
 }
 
+// Intake-only mode (e.g. GitHub Pages, backend asleep): there is no API
+// behind this origin, so skip session/jobs/ledger calls entirely instead
+// of surfacing 404s as page errors. Uploads go to the intake Worker.
+const INTAKE_ONLY = !API_BASE && !!(window.VIBEML_CONFIG && window.VIBEML_CONFIG.intakeUrl);
+
 async function refreshMe() {
+  if (INTAKE_ONLY) { loggedIn = true; return; }
   // Beta: no login is ever asked. First visit silently creates a free guest
   // account (session cookie); returning visits reuse it via /api/me.
   let user;
@@ -137,7 +143,7 @@ window.applyAdvice = (jobId) => {
   stepPlan.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 async function loadJobs() {
-  if (!loggedIn) return;
+  if (!loggedIn || INTAKE_ONLY) return;
   const { jobs } = await api("/api/jobs");
   jobs.forEach((j) => { jobsById[j.id] = j; });
   $("jobs").innerHTML = jobs.map((j) => {
@@ -161,7 +167,7 @@ async function downloadAll(jobId) {
   for (const name of artifacts) window.open(`/api/jobs/${jobId}/download/${encodeURIComponent(name)}`, "_blank");
 }
 async function loadLedger() {
-  if (!loggedIn) return;
+  if (!loggedIn || INTAKE_ONLY) return;
   const { ledger } = await api("/api/credits");
   document.querySelector("#ledger tbody").innerHTML = ledger.map((e) =>
     `<tr><td>${e.kind}</td><td>${e.amount_cents}c</td><td>${e.gpu_minutes ?? ""}</td><td>${e.llm_tokens ?? ""}</td><td>${e.note || ""}</td></tr>`).join("");
