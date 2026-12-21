@@ -1,4 +1,5 @@
 .env
+.wrangler/
 *.db
 *.db-wal
 *.db-shm

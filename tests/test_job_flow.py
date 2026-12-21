@@ -5,12 +5,29 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def _queue_job(client, token, model="m1"):
+def _queue_job(client, token, model="m1", **extra):
     _, uploaded, _ = client.upload(token, n=20)
-    status, job, _ = client.request(
-        "POST", "/api/jobs", {"dataset_id": uploaded["dataset_id"], "model_name": model}, token)
+    payload = {"dataset_id": uploaded["dataset_id"], "model_name": model}
+    payload.update(extra)
+    status, job, _ = client.request("POST", "/api/jobs", payload, token)
     assert status == 201, job
     return uploaded, job
+
+
+def test_job_lr_is_stored_and_returned(client):
+    token = client.signup()
+    _uploaded, queued = _queue_job(client, token, lr=0.001)
+    _status, data, _ = client.request("GET", f"/api/jobs/{queued['job_id']}", token=token)
+    assert data["job"]["lr"] == 0.001
+
+
+def test_invalid_lr_rejected(client):
+    token = client.signup()
+    _, uploaded, _ = client.upload(token, n=20)
+    status, data, _ = client.request(
+        "POST", "/api/jobs",
+        {"dataset_id": uploaded["dataset_id"], "model_name": "bad-lr", "lr": 5}, token)
+    assert status == 400 and "lr" in data["error"]
 
 
 def test_job_state_transitions_and_receipt(client, server):

@@ -72,6 +72,7 @@ class JobWorker:
             "dataset_samples": dataset["sample_count"],
             "base_model": job["base_model"],
             "epochs": job["epochs"],
+            "learning_rate": job["lr"],
             "gpu": job["gpu"],
             "quantize": job["quantize"],
             "backend": "jarvis",

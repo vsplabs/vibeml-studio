@@ -34,7 +34,8 @@
       <p class="hero-lede">
         Upload a ChatML, JSON, CSV or TSV dataset and VibeML audits it, builds a leakage-safe train/eval split,
         prices the run upfront, trains a LoRA adapter on a pooled GPU, and delivers the merged
-        model with GGUF export — gated on held-out eval improvement.
+        model with GGUF export — gated on held-out eval improvement. An agent reviews the audit,
+        suggests training parameters, and recommends retries from the eval receipt after every run.
       </p>
       <div class="hero-ctas">
         <a class="btn btn-primary btn-lg" href="#workspace">Start training — free in beta</a>
@@ -44,6 +45,7 @@
         <li>No account needed</li>
         <li>$5 starter credits included</li>
         <li>Eval-gated quality</li>
+        <li>Agent-guided tuning &amp; retries</li>
         <li>GPUs auto-pause after every job</li>
       </ul>
     </div>
@@ -101,8 +103,14 @@
         <section class="card" id="step-plan" hidden>
           <h3><span class="step">2</span> Review plan &amp; start</h3>
           <p class="muted small">Estimate first — nothing is charged or provisioned until you start training.</p>
+          <div id="agent-suggestion" class="job" hidden>
+            <b>Agent suggestion</b>
+            <p id="agent-suggestion-text" class="muted"></p>
+            <button id="agent-apply" class="btn btn-secondary btn-sm" type="button" hidden>Apply suggested epochs</button>
+          </div>
           <div class="row">
             <label>Model name <input id="model-name" value="my-model"></label>
+            <label>Learning rate <input id="lr" type="number" step="any" min="0.000001" max="0.01" value="0.0002"></label>
             <label>Publish
               <select id="publish">
                 <option value="none">Download only (default)</option>
@@ -145,6 +153,23 @@
         <li><h3>Confirm the plan</h3><p>Review the GPU, estimated minutes, and credit cost. Nothing is provisioned until you confirm.</p></li>
         <li><h3>Download</h3><p>On success you receive the merged model, GGUF export, and the eval metrics receipt.</p></li>
       </ol>
+    </div>
+  </section>
+
+  <section id="benchmarks" class="section">
+    <div class="container narrow">
+      <h2>Benchmark receipts</h2>
+      <p class="section-lede">Civil Comments replication with this engine (Qwen2.5-0.5B LoRA, natural prevalence, leak-free split). Full scripts + raw results are public in the repo under <code>benchmarks/civil_comments</code>.</p>
+      <table>
+        <thead><tr><th>Model</th><th>Accuracy</th><th>Macro-F1</th></tr></thead>
+        <tbody>
+          <tr><td>Always "safe" (majority)</td><td>92.6%</td><td>0.481</td></tr>
+          <tr><td>TF-IDF logistic (balanced)</td><td>92.3%</td><td>0.682</td></tr>
+          <tr><td>Untuned Qwen2.5-0.5B-Instruct</td><td>63.6%</td><td>0.482</td></tr>
+          <tr><td><b>Tuned LoRA (VibeML)</b></td><td><b>94.8%</b></td><td><b>0.780 (+29.8 pts)</b></td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">Google reported +29.37 macro-F1 points for open-weight models on this dataset under their setup. Eval-gate receipt from the tuned run: baseline loss 0.313 → tuned 0.059.</p>
     </div>
   </section>
 

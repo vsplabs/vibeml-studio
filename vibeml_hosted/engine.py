@@ -95,14 +95,15 @@ def clean_audit_split(cfg: Config, raw_path: Path, work_dir: Path, *,
 
 
 def plan_run(cfg: Config, *, name: str, train_path: str, eval_path: str | None,
-             samples: int, base_model: str, epochs: int, gpu: str, quantize: str) -> dict[str, Any]:
+             samples: int, base_model: str, epochs: int, gpu: str, quantize: str,
+             lr: float = 0.0002) -> dict[str, Any]:
     if not ensure_engine(cfg):
         raise RuntimeError("vsptrainagents engine not available")
     from vsptrainagents.trainers.planner import TrainingSpec, plan_training
 
     spec = TrainingSpec(
         name=name, dataset=train_path, eval_dataset=eval_path, dataset_samples=samples,
-        base_model=base_model, epochs=epochs, gpu=gpu, quantize=quantize,
+        base_model=base_model, epochs=epochs, learning_rate=lr, gpu=gpu, quantize=quantize,
         backend="jarvis", auto_pause=True,
     )
     plan = plan_training(spec)

@@ -573,7 +573,7 @@ class Handler(BaseHTTPRequestHandler):
                 cfg, name=_safe_name(payload.get("model_name") or "model"),
                 train_path=row["train_path"], eval_path=row["eval_path"], samples=row["sample_count"],
                 base_model=str(payload.get("base_model") or "Qwen/Qwen2.5-0.5B-Instruct"),
-                epochs=epochs, gpu=str(payload.get("gpu") or "auto"),
+                epochs=epochs, lr=_lr_from(payload), gpu=str(payload.get("gpu") or "auto"),
                 quantize=str(payload.get("quantize") or "q4_k_m"),
             )
         except Exception as exc:  # noqa: BLE001
@@ -606,11 +606,12 @@ class Handler(BaseHTTPRequestHandler):
         if running >= tier.max_concurrent_jobs:
             raise ApiError(429, f"tier allows {tier.max_concurrent_jobs} concurrent job(s); wait for the current run")
         try:
+            lr = _lr_from(payload)
             plan = plan_run(
                 cfg, name=model_name, train_path=dataset["train_path"], eval_path=dataset["eval_path"],
                 samples=dataset["sample_count"],
                 base_model=str(payload.get("base_model") or "Qwen/Qwen2.5-0.5B-Instruct"),
-                epochs=epochs, gpu=str(payload.get("gpu") or "auto"),
+                epochs=epochs, lr=lr, gpu=str(payload.get("gpu") or "auto"),
                 quantize=str(payload.get("quantize") or "q4_k_m"),
             )
         except Exception as exc:  # noqa: BLE001
@@ -626,12 +627,12 @@ class Handler(BaseHTTPRequestHandler):
         artifact_dir = cfg.data_dir / "artifacts" / job_id
         with conn:
             conn.execute(
-                "INSERT INTO jobs (id,user_id,dataset_id,model_name,base_model,gpu,status,epochs,quantize,"
+                "INSERT INTO jobs (id,user_id,dataset_id,model_name,base_model,gpu,status,epochs,lr,quantize,"
                 "estimated_minutes,estimated_cost_cents,llm_tokens,hf_mode,hf_repo,artifact_dir,created_at)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (job_id, user["id"], dataset["id"], model_name,
                  str(payload.get("base_model") or "Qwen/Qwen2.5-0.5B-Instruct"), plan["gpu"],
-                 "queued", epochs, str(payload.get("quantize") or "q4_k_m"),
+                 "queued", epochs, lr, str(payload.get("quantize") or "q4_k_m"),
                  plan["estimated_minutes"], plan["estimated_cost_cents"], dataset["llm_tokens"],
                  hf_mode, hf_repo, str(artifact_dir), time.time()),
             )
@@ -738,6 +739,16 @@ class Handler(BaseHTTPRequestHandler):
         if root not in target.parents or not target.is_file():
             raise ApiError(404, "artifact not found")
         self._send_bytes(200, target.read_bytes(), "application/octet-stream")
+
+
+def _lr_from(payload: dict[str, Any]) -> float:
+    try:
+        lr = float(payload.get("lr") or 0.0002)
+    except (TypeError, ValueError):
+        raise ApiError(400, "lr must be a number") from None
+    if not 0.000001 <= lr <= 0.01:
+        raise ApiError(400, "lr must be between 0.000001 and 0.01")
+    return lr
 
 
 def _safe_name(value: Any) -> str:

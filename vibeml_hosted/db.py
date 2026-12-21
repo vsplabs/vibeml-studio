@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     gpu TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'queued',
     epochs INTEGER NOT NULL DEFAULT 3,
+    lr REAL NOT NULL DEFAULT 0.0002,
     quantize TEXT NOT NULL DEFAULT 'q4_k_m',
     estimated_minutes REAL NOT NULL,
     estimated_cost_cents INTEGER NOT NULL,
@@ -115,6 +116,9 @@ class Database:
             conn.execute("ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'password'")
         if "google_sub" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN google_sub TEXT")
+        job_cols = {r[1] for r in conn.execute("PRAGMA table_info(jobs)")}
+        if "lr" not in job_cols:
+            conn.execute("ALTER TABLE jobs ADD COLUMN lr REAL NOT NULL DEFAULT 0.0002")
         conn.commit()
         conn.close()
 
