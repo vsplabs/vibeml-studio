@@ -48,8 +48,6 @@ $("upload").addEventListener("click", async () => {
     const form = new FormData();
     form.append("file", file);
     form.append("goal", $("goal").value);
-    form.append("text_col", $("text-col").value.trim());
-    form.append("label_col", $("label-col").value.trim());
     try {
       const res = await fetch(intakeUrl, { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
@@ -62,8 +60,6 @@ $("upload").addEventListener("click", async () => {
   const payload = {
     filename: file.name, content_text: text, goal: $("goal").value,
     base_model: $("base-model").value, epochs: Number($("epochs").value), gpu: $("gpu").value,
-    text_col: $("text-col").value.trim() || undefined,
-    label_col: $("label-col").value.trim() || undefined,
   };
   try {
     const data = await api("/api/datasets", { method: "POST", body: JSON.stringify(payload) });
