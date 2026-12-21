@@ -86,9 +86,10 @@
           <h3><span class="step">1</span> Dataset</h3>
           <p class="muted small">Upload your file — we audit it and split train/eval leak-free. Column names are auto-detected for JSON/CSV.</p>
           <label>Dataset file (.jsonl, .json, .csv, .tsv) <input id="file" type="file" accept=".jsonl,.ndjson,.json,.csv,.tsv"></label>
+          <p class="muted small">JSON/CSV only: which columns hold the text and the answer? Leave both blank — auto-detected (text/input…, label/target…).</p>
           <div class="row">
-            <label>Text column name (JSON/CSV only) <input id="text-col" placeholder="Leave blank to auto-detect (text, input…)"></label>
-            <label>Label column name (JSON/CSV only) <input id="label-col" placeholder="Leave blank to auto-detect (label, target…)"></label>
+            <label>Text column <input id="text-col" placeholder="Auto-detected if blank"></label>
+            <label>Label column <input id="label-col" placeholder="Auto-detected if blank"></label>
           </div>
           <label>Goal (optional agent guidance) <textarea id="goal" rows="2" placeholder="Teach the model to answer like a support agent…"></textarea></label>
           <div class="row">
